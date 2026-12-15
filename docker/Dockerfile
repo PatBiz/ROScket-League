@@ -8,6 +8,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         ros-humble-behaviortree-cpp \
         ros-humble-foxglove-bridge \
         ros-humble-rmw-cyclonedds-cpp \
+        ros-humble-slam-toolbox \
         ros-humble-turtlebot3 \
         ros-humble-turtlebot3-msgs \
         ros-humble-turtlebot3-simulations \

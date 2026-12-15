@@ -1,0 +1,69 @@
+Panels:
+    - Class: rviz_common/Displays
+      Name: Displays
+    - Class: rviz_common/Views
+      Name: Views
+    - Class: rviz_common/Time
+      Name: Time
+    - Class: slam_toolbox::SlamToolboxPlugin
+      Name: SlamToolboxPlugin
+Visualization Manager:
+    Class: ""
+    Displays:
+        - Class: rviz_default_plugins/Grid
+          Name: Grid
+          Enabled: true
+          Cell Size: 0.25
+          Plane Cell Count: 20
+          Reference Frame: <Fixed Frame>
+          Value: true
+        - Class: rviz_default_plugins/Map
+          Name: Map
+          Enabled: true
+          Alpha: 0.7
+          Color Scheme: map
+          Draw Behind: true
+          Topic:
+              Value: /map
+          Value: true
+        - Class: rviz_default_plugins/LaserScan
+          Name: LaserScan
+          Enabled: true
+          Topic:
+              Value: /scan
+          Size (m): 0.03
+          Color Transformer: FlatColor
+          Color: 255; 0; 0
+          Value: true
+        - Class: rviz_default_plugins/RobotModel
+          Name: RobotModel
+          Enabled: true
+          Description Source: Topic
+          Description Topic:
+              Value: /robot_description
+          Value: true
+        - Class: rviz_default_plugins/TF
+          Name: TF
+          Enabled: false
+          Value: false
+    Enabled: true
+    Global Options:
+        Fixed Frame: map
+        Frame Rate: 30
+    Tools:
+        - Class: rviz_default_plugins/MoveCamera
+    Views:
+        Current:
+            Class: rviz_default_plugins/Orbit
+            Distance: 4.0
+            Focal Point:
+                X: 0
+                Y: 0
+                Z: 0
+            Pitch: 1.3
+            Yaw: 0
+            Name: Current View
+            Target Frame: <Fixed Frame>
+Window Geometry:
+    Height: 900
+    Width: 1400
