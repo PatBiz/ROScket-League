@@ -5,11 +5,8 @@
 - Benady Semy
 - Bizot Patrick
 - Reynier Dorian
-- Nasri Malak
 
 ## Organisation du dépôt
-
-La racine du dépôt est le workspace ROS2. colcon y trouve seul chaque paquet.
 
 | Dossier | Paquet | Rôle |
 |---|---|---|

@@ -42,7 +42,7 @@ Le script ouvre un shell dans `/ws`, qui est la racine du dépôt : le code rest
 machine. On peut ouvrir autant de conteneurs que de terminaux. Le script accepte aussi une
 commande, par exemple `docker/run.sh ros2 topic list`.
 
-La racine du dépôt sert de workspace ROS2. colcon y trouve seul chaque paquet, et y range
+La racine du dépôt sert de workspace ROS2. `colcon` y trouve seul chaque paquet, et y range
 `build/`, `install/` et `log/`, que git ignore. On compile tout depuis la racine :
 
 ```bash
