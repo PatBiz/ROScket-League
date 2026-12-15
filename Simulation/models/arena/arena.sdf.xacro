@@ -1,0 +1,130 @@
+<?xml version="1.0"?>
+<!--
+    Copyright (c) 2026 Semy BENADY
+    SPDX-License-Identifier: Apache-2.0
+
+    Field with its walls, two goals and the pylons, built from config/arena.yaml. The
+    field spans x from -length/2 to length/2, and the goals open on the short sides.
+-->
+<sdf version="1.8" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <xacro:arg name="config" default="$(find roscket_simulation)/config/arena.yaml"/>
+    <xacro:property name="cfg" value="${xacro.load_yaml('$(arg config)')}"/>
+
+    <xacro:property name="half_length" value="${cfg['field']['length'] / 2}"/>
+    <xacro:property name="half_width" value="${cfg['field']['width'] / 2}"/>
+    <xacro:property name="wall_h" value="${cfg['wall']['height']}"/>
+    <xacro:property name="wall_t" value="${cfg['wall']['thickness']}"/>
+    <xacro:property name="half_goal" value="${cfg['goal']['width'] / 2}"/>
+    <xacro:property name="goal_depth" value="${cfg['goal']['depth']}"/>
+    <xacro:property name="post_r" value="${cfg['goal']['post_radius']}"/>
+    <xacro:property name="post_h" value="${cfg['goal']['post_height']}"/>
+
+    <xacro:property name="white" value="0.9 0.9 0.9 1"/>
+    <xacro:property name="orange" value="1.0 0.45 0.0 1"/>
+
+    <xacro:macro name="material" params="color">
+        <material>
+            <ambient>${color}</ambient>
+            <diffuse>${color}</diffuse>
+        </material>
+    </xacro:macro>
+
+    <!-- Box resting on the ground, centered on x and y. -->
+    <xacro:macro name="block" params="name x y size_x size_y height color">
+        <collision name="${name}_collision">
+            <pose>${x} ${y} ${height / 2} 0 0 0</pose>
+            <geometry>
+                <box>
+                    <size>${size_x} ${size_y} ${height}</size>
+                </box>
+            </geometry>
+        </collision>
+        <visual name="${name}_visual">
+            <pose>${x} ${y} ${height / 2} 0 0 0</pose>
+            <geometry>
+                <box>
+                    <size>${size_x} ${size_y} ${height}</size>
+                </box>
+            </geometry>
+            <xacro:material color="${color}"/>
+        </visual>
+    </xacro:macro>
+
+    <!-- Upright cylinder resting on the ground, for the posts and the pylons. -->
+    <xacro:macro name="column" params="name x y radius height color">
+        <collision name="${name}_collision">
+            <pose>${x} ${y} ${height / 2} 0 0 0</pose>
+            <geometry>
+                <cylinder>
+                    <radius>${radius}</radius>
+                    <length>${height}</length>
+                </cylinder>
+            </geometry>
+        </collision>
+        <visual name="${name}_visual">
+            <pose>${x} ${y} ${height / 2} 0 0 0</pose>
+            <geometry>
+                <cylinder>
+                    <radius>${radius}</radius>
+                    <length>${height}</length>
+                </cylinder>
+            </geometry>
+            <xacro:material color="${color}"/>
+        </visual>
+    </xacro:macro>
+
+    <!-- End wall on both sides of the opening, then the goal behind it. side is -1 for
+         the goal at negative x and 1 for the other one. -->
+    <xacro:macro name="goal_end" params="name side color">
+        <xacro:property name="end_x" value="${side * (half_length + wall_t / 2)}"/>
+        <xacro:property name="segment" value="${half_width - half_goal}"/>
+        <xacro:block name="${name}_wall_left" x="${end_x}" y="${half_goal + segment / 2}"
+                     size_x="${wall_t}" size_y="${segment}" height="${wall_h}" color="${white}"/>
+        <xacro:block name="${name}_wall_right" x="${end_x}" y="${-half_goal - segment / 2}"
+                     size_x="${wall_t}" size_y="${segment}" height="${wall_h}" color="${white}"/>
+
+        <xacro:block name="${name}_back" x="${side * (half_length + goal_depth + wall_t / 2)}" y="0"
+                     size_x="${wall_t}" size_y="${2 * (half_goal + wall_t)}" height="${wall_h}"
+                     color="${color}"/>
+        <xacro:block name="${name}_side_left" x="${side * (half_length + goal_depth / 2)}"
+                     y="${half_goal + wall_t / 2}" size_x="${goal_depth}" size_y="${wall_t}"
+                     height="${wall_h}" color="${color}"/>
+        <xacro:block name="${name}_side_right" x="${side * (half_length + goal_depth / 2)}"
+                     y="${-half_goal - wall_t / 2}" size_x="${goal_depth}" size_y="${wall_t}"
+                     height="${wall_h}" color="${color}"/>
+
+        <!-- Posts on the goal line, just outside the opening. -->
+        <xacro:column name="${name}_post_left" x="${side * half_length}" y="${half_goal + post_r}"
+                      radius="${post_r}" height="${post_h}" color="${color}"/>
+        <xacro:column name="${name}_post_right" x="${side * half_length}" y="${-half_goal - post_r}"
+                      radius="${post_r}" height="${post_h}" color="${color}"/>
+    </xacro:macro>
+
+    <!-- xacro has no loop, so the pylons are placed by recursion over the list. -->
+    <xacro:macro name="pylons" params="positions index:=0">
+        <xacro:if value="${index &lt; len(positions)}">
+            <xacro:column name="pylon_${index}" x="${positions[index][0]}" y="${positions[index][1]}"
+                          radius="${cfg['pylons']['radius']}" height="${cfg['pylons']['height']}"
+                          color="${orange}"/>
+            <xacro:pylons positions="${positions}" index="${index + 1}"/>
+        </xacro:if>
+    </xacro:macro>
+
+    <model name="arena">
+        <static>true</static>
+        <link name="link">
+            <xacro:block name="side_wall_left" x="0" y="${half_width + wall_t / 2}"
+                         size_x="${2 * (half_length + wall_t)}" size_y="${wall_t}"
+                         height="${wall_h}" color="${white}"/>
+            <xacro:block name="side_wall_right" x="0" y="${-half_width - wall_t / 2}"
+                         size_x="${2 * (half_length + wall_t)}" size_y="${wall_t}"
+                         height="${wall_h}" color="${white}"/>
+
+            <xacro:goal_end name="blue_goal" side="-1" color="0.1 0.3 0.9 1"/>
+            <xacro:goal_end name="red_goal" side="1" color="0.8 0.1 0.1 1"/>
+
+            <xacro:pylons positions="${cfg['pylons']['positions']}"/>
+        </link>
+    </model>
+</sdf>

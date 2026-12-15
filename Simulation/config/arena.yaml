@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Semy BENADY
+# SPDX-License-Identifier: Apache-2.0
+
+# Playing field, in meters. The defaults follow the rules proposed on 24/11/2026, until
+# the real field is measured. The center of the field is the origin of the world.
+field:
+    length: 2.0         # between the two goal lines, along x
+    width: 1.5          # between the side walls, along y
+wall:
+    height: 0.25        # above the 0.182 m of the LiDAR plane
+    thickness: 0.02
+goal:
+    width: 0.5          # clear opening between the posts
+    depth: 0.25         # from the goal line to the back of the goal
+    post_radius: 0.02
+    post_height: 0.25
+pylons:
+    radius: 0.04
+    height: 0.30
+    positions:          # x and y of each pylon
+        - [0.5, 0.45]
+        - [0.5, -0.45]
+        - [-0.5, 0.45]
+        - [-0.5, -0.45]

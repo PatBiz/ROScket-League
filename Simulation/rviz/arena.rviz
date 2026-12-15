@@ -1,0 +1,69 @@
+Panels:
+    - Class: rviz_common/Displays
+      Name: Displays
+Visualization Manager:
+    Class: ""
+    Displays:
+        - Class: rviz_default_plugins/Grid
+          Name: Grid
+          Enabled: true
+          Cell Size: 0.25
+          Plane Cell Count: 12
+          Reference Frame: arena
+          Value: true
+        - Class: rviz_default_plugins/RobotModel
+          Name: RobotModel
+          Enabled: true
+          Description Source: Topic
+          Description Topic:
+              Value: /robot_description
+          Value: true
+        - Class: rviz_default_plugins/TF
+          Name: TF
+          Enabled: false
+          Value: false
+        - Class: rviz_default_plugins/LaserScan
+          Name: LaserScan
+          Enabled: true
+          Topic:
+              Value: /scan
+          Size (m): 0.02
+          Color Transformer: FlatColor
+          Color: 255; 0; 0
+          Value: true
+        - Class: rviz_default_plugins/Pose
+          Name: Ball true pose
+          Enabled: true
+          Topic:
+              Value: /sim/ball/pose
+          Shape: Axes
+          Axes Length: 0.1
+          Axes Radius: 0.01
+          Value: true
+        - Class: rviz_default_plugins/Image
+          Name: Camera
+          Enabled: true
+          Topic:
+              Value: /rgb_camera/image
+          Value: true
+    Enabled: true
+    Global Options:
+        Fixed Frame: arena
+        Frame Rate: 30
+    Tools:
+        - Class: rviz_default_plugins/MoveCamera
+    Views:
+        Current:
+            Class: rviz_default_plugins/Orbit
+            Distance: 3.5
+            Focal Point:
+                X: 0
+                Y: 0
+                Z: 0
+            Pitch: 0.9
+            Yaw: 3.14
+            Name: Current View
+            Target Frame: <Fixed Frame>
+Window Geometry:
+    Height: 900
+    Width: 1400

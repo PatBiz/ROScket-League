@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<!--
+    Copyright (c) 2026 Semy BENADY
+    SPDX-License-Identifier: Apache-2.0
+-->
+<sdf version="1.8">
+    <model name="tennis_ball">
+        <link name="ball">
+            <!-- A tennis ball is a rubber shell, taken here as a thin one: I = 2/3 m r². -->
+            <inertial>
+                <mass>0.057</mass>
+                <inertia>
+                    <ixx>4.2646e-05</ixx>
+                    <iyy>4.2646e-05</iyy>
+                    <izz>4.2646e-05</izz>
+                    <ixy>0</ixy>
+                    <ixz>0</ixz>
+                    <iyz>0</iyz>
+                </inertia>
+            </inertial>
+            <collision name="collision">
+                <geometry>
+                    <sphere>
+                        <radius>0.0335</radius>
+                    </sphere>
+                </geometry>
+            </collision>
+            <visual name="visual">
+                <geometry>
+                    <sphere>
+                        <radius>0.0335</radius>
+                    </sphere>
+                </geometry>
+                <!-- Optic yellow, a color found nowhere else on the field. -->
+                <material>
+                    <ambient>0.8 1.0 0.0 1</ambient>
+                    <diffuse>0.8 1.0 0.0 1</diffuse>
+                </material>
+            </visual>
+        </link>
+
+        <!-- True pose of the ball in the world, on /model/tennis_ball/pose. In Fortress,
+             the pose of a top level model is only sent with both model options set. -->
+        <plugin filename="gz-sim-pose-publisher-system" name="gz::sim::systems::PosePublisher">
+            <publish_link_pose>false</publish_link_pose>
+            <publish_nested_model_pose>true</publish_nested_model_pose>
+            <publish_model_pose>true</publish_model_pose>
+            <use_pose_vector_msg>false</use_pose_vector_msg>
+            <update_frequency>50</update_frequency>
+        </plugin>
+    </model>
+</sdf>
