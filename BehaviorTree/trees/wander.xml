@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<!--
+    Copyright (c) 2026 Semy BENADY
+    SPDX-License-Identifier: Apache-2.0
+
+    Wander without hitting anything. The ReactiveFallback checks its children by priority on
+    every tick. Avoidance is not a branch: the repulsion schema stays active in the force
+    field while the robot wanders.
+-->
+<root BTCPP_format="4" main_tree_to_execute="MainTree">
+    <BehaviorTree ID="MainTree">
+        <ReactiveFallback name="priorities">
+            <Sequence name="blind">
+                <ScanLost timeout="0.5"/>
+                <Stop/>
+            </Sequence>
+            <!-- A plain Sequence, so that the turn runs to its end once started. -->
+            <Sequence name="stuck">
+                <Stuck window="2.0" min_distance="0.03" min_rotation="0.2"/>
+                <TurnToOpenSpace duration="1.5" angular_speed="1.2"/>
+            </Sequence>
+            <Wander wander_gain="0.15" repulsion_gain="0.01"/>
+        </ReactiveFallback>
+    </BehaviorTree>
+</root>
