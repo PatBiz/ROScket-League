@@ -15,6 +15,18 @@ Il faut ensuite se déconnecter puis se reconnecter pour que le groupe `docker` 
 compte. En attendant, on peut préfixer les commandes par `sg docker -c "..."`. Être dans ce
 groupe revient à avoir les droits root sur la machine.
 
+Attention au pare-feu : certaines distributions l'activent par défaut alors qu'Ubuntu
+ne le fait pas. `ufw` jette alors sans rien dire le multicast de la découverte DDS,
+si bien que les nœuds ne se voient plus que par la boucle locale : deux conteneurs ne se
+parlent pas, et le robot reste invisible. Si `ros2 topic list` reste vide alors que le robot
+est allumé, ou si `ROS_LOCALHOST_ONLY=1` fait soudain communiquer les nœuds, autoriser le
+multicast et l'UDP du réseau local, en remplaçant `10.0.0.0/8` par le sous-réseau du Wi-Fi :
+
+```bash
+sudo ufw allow in proto udp to 239.0.0.0/8
+sudo ufw allow from 10.0.0.0/8 to any proto udp
+```
+
 ## Construire l'image
 
 ```bash
