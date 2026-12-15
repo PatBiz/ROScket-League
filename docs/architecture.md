@@ -27,6 +27,8 @@ donnée doit garder son heure de mesure.
 |---|---|---|---|---|
 | `/scan` | `sensor_msgs/LaserScan` | LiDAR ou Gazebo | champ de forces, arbre | existe |
 | `/odom` | `nav_msgs/Odometry` | robot ou Gazebo | suivi, arbre | existe |
+| `/rgb_camera/image` | `sensor_msgs/Image` | Gazebo, plus tard la caméra | perception, faux détecteur | existe en simulation |
+| `/sim/ball/pose` | `geometry_msgs/PoseStamped` | Gazebo seulement | mesure de l'erreur du suivi | existe en simulation |
 | `/perception/detections` | `vision_msgs/Detection2DArray` | perception | benchmark Edge Computing | à faire |
 | `/ball/detection` | à fixer, proposé `geometry_msgs/PointStamped` | perception, ou faux détecteur en simulation | suivi | à faire |
 | `/ball/state` | à fixer, proposé un message `roscket_interfaces/BallState` | suivi | arbre | à faire |
@@ -97,7 +99,12 @@ Aujourd'hui, seule une première version tourne : un Fallback réactif entre « 
 
 - La simulation tourne sous Gazebo Fortress, comme le cours. Le robot vient de l'URDF
   `turtlebot3_burger_oak_d_pro` du dépôt du cours, `gerald-rocher/Turtlebot3`, sous
-  Apache-2.0.
+  Apache-2.0, copié dans `Description/` pour pouvoir le modifier.
+- Le repère de l'image couleur, `camera_color_optical_frame`, suit la REP 103 : x vers la
+  droite, y vers le bas, z dans l'axe de visée. Projeter un pixel avec tf et
+  `camera_info` donne donc le bon point.
+- `/sim/ball/pose` n'existe qu'en simulation. Le suivi ne le lit jamais : il sert à
+  mesurer son erreur, et au faux détecteur à fabriquer des mesures.
 - De Nav2, on ne prendra que `map_server` et AMCL, pour localiser le robot dans la partie
   2. Ses contrôleurs feraient l'évitement à la place du champ de forces.
 - Dans BehaviorTree.CPP v4, un nœud réactif lève une exception si plusieurs de ses enfants

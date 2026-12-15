@@ -25,20 +25,26 @@ quelque chose qui concerne les autres.
 
 ### 1. Simulation et mécanique
 
-- [ ] Créer le paquet `roscket_description` à partir de l'URDF `turtlebot3_burger_oak_d_pro`
+- [x] Créer le paquet `roscket_description` à partir de l'URDF `turtlebot3_burger_oak_d_pro`
   du dépôt du cours, avec ses maillages, sa licence et son origine. Régler la caméra
-  simulée sur 66° de champ horizontal, comme la vraie.
-- [ ] Créer le paquet de simulation sous Gazebo Fortress : un monde vide, le robot, le pont
-  des topics et un lancement.
-- [ ] Ajouter une balle de tennis de 6,7 cm et 57 g, que l'on peut faire rouler à une
-  vitesse choisie jusqu'à 1 m/s, et dont Gazebo publie la vraie position.
-- [ ] Construire l'arène, d'après les dimensions du terrain réel : bords, deux buts avec
-  leurs poteaux et leur fond.
+  simulée sur 66° de champ horizontal, comme la vraie, et la rendre inclinable.
+- [x] Créer le paquet `roscket_simulation` sous Gazebo Fortress : l'arène, la balle, le
+  robot, le pont des topics et un lancement.
+- [x] Ajouter une balle de tennis de 6,7 cm et 57 g, que `roll_ball` fait rouler à une
+  vitesse choisie, et dont Gazebo publie la vraie position sur `/sim/ball/pose`.
+- [x] Construire l'arène d'après les règles du 24/11 : bords, deux buts avec leurs poteaux
+  et leur fond, et quatre pylônes, le tout réglable dans `Simulation/config/arena.yaml`.
+- [ ] Remplacer les cotes de l'arène et des pylônes par celles du terrain réel, une fois
+  relevées.
+- [ ] Publier la vraie position du robot depuis Gazebo, pour le faux détecteur de la
+  piste 2 : l'odométrie des roues dérive.
 - [ ] Ajouter un second robot dans son propre espace de noms, comme adversaire
   d'entraînement.
 - [ ] Dessiner et imprimer un pare-chocs creux, qui garde la balle centrée pendant la
   poussée.
-- [ ] Dessiner un support de caméra incliné, si l'essai de la piste 4 le justifie.
+- [ ] Dessiner un support de caméra incliné. Pour voir la balle entière à 10 cm et à 2,5 m,
+  le calcul vérifié dans Gazebo place l'objectif vers 10 cm du sol, incliné de 24 à 27°.
+  L'essai de la piste 4 confirmera ces valeurs avec la vraie caméra.
 
 ### 2. Suivi de la balle
 
@@ -98,11 +104,20 @@ Chaque démonstration réunit plusieurs pistes. Si l'une bloque, on montre la pr
 ## À suivre
 
 - Hauteur des pylônes de l'aire de jeu : sous 18,2 cm, le plan du LiDAR, il ne les voit pas.
-- Avec la caméra horizontale à 14,2 cm du modèle du cours, la balle sort de l'image à moins
-  d'environ 15 cm. Sans support incliné, `HasBall` viendra de la mémoire de la balle.
+- La caméra simulée est inclinée de 28°, sans support, à 14,25 cm du sol. Elle voit la
+  balle entière de 12,5 cm à 2 m de l'objectif, et son centre jusqu'à 3 m. Plus près,
+  `HasBall` viendra de la mémoire de la balle.
 - Le Pi, le LiDAR et la caméra risquent de dépasser les 1,5 A que l'OpenCR fournit au Pi.
 - Deux LiDAR face à face pourraient se gêner : à essayer.
 - Le dépôt est public : l'autre groupe peut lire notre code.
+- Dans Gazebo Fortress, la balle ne rebondit pas : elle s'arrête contre les bords au lieu
+  de repartir. Elle ne ralentit pas non plus en roulant, ce qui rend la vitesse constante
+  plus facile à suivre qu'en vrai.
+- Avec la seule caméra couleur à 15 Hz, la simulation tient le temps réel sans fenêtre sur
+  un portable, contre 23 % avec le robot du cours. Reste à mesurer avec la fenêtre de
+  Gazebo.
+- L'arène Fortress existe : la piste 3 peut y porter l'errance plutôt que dans
+  `turtlebot3_world`.
 
 ## Fait
 
