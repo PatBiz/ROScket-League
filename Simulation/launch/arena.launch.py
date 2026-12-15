@@ -51,6 +51,9 @@ def generate_launch_description():
         DeclareLaunchArgument('y', default_value='0.0', description='Robot start y'),
         DeclareLaunchArgument('yaw', default_value='0.0', description='Robot start heading'),
         DeclareLaunchArgument(
+            'odom_in_arena', default_value='true',
+            description='Put odom in the arena frame; turn off when SLAM publishes map->odom'),
+        DeclareLaunchArgument(
             'arena_config', default_value=os.path.join(simulation, 'config', 'arena.yaml'),
             description='Dimensions of the field and position of the pylons'),
 
@@ -79,12 +82,15 @@ def generate_launch_description():
 
         # The wheel odometry starts where the robot is spawned. This fixed link puts odom
         # in the arena frame, the frame of the true ball pose; it drifts with the wheels.
+        # SLAM turns it off, because it publishes map->odom itself and odom would otherwise
+        # have two parents.
         Node(
             package='tf2_ros',
             executable='static_transform_publisher',
             arguments=['--x', x, '--y', y, '--yaw', yaw,
                        '--frame-id', 'arena', '--child-frame-id', 'odom'],
-            parameters=[{'use_sim_time': True}]),
+            parameters=[{'use_sim_time': True}],
+            condition=IfCondition(LaunchConfiguration('odom_in_arena'))),
 
         Node(
             package='rviz2',
