@@ -35,9 +35,9 @@ docker/build.sh
 
 L'image s'appelle `roscket-humble`. Elle part de `osrf/ros:humble-desktop-full` et ajoute
 TurtleBot3, sa simulation sous Gazebo Classic, le driver de la caméra OAK, BehaviorTree.CPP
-v4, `foxglove_bridge` et Cyclone DDS. Elle pèse environ 6,5 Go. Le cache de `rosdep` y est
-déjà à jour. Elle reprend votre UID et votre GID, pour que les fichiers créés dans le dépôt
-vous appartiennent et non à root.
+v4, `slam_toolbox`, `foxglove_bridge` et Cyclone DDS. Elle pèse environ 6,5 Go. Le cache de
+`rosdep` y est déjà à jour. Elle reprend votre UID et votre GID, pour que les fichiers créés
+dans le dépôt vous appartiennent et non à root.
 
 Chaque commande passe par `entrypoint.sh`, qui charge `env.sh` : ROS2, l'environnement de
 Gazebo et le workspace s'il est compilé. `env.sh` coupe aussi la base de modèles en ligne de

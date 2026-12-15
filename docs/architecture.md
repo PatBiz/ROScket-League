@@ -25,8 +25,9 @@ donnée doit garder son heure de mesure.
 
 | Topic | Type | Publié par | Lu par | État |
 |---|---|---|---|---|
-| `/scan` | `sensor_msgs/LaserScan` | LiDAR ou Gazebo | champ de forces, arbre | existe |
-| `/odom` | `nav_msgs/Odometry` | robot ou Gazebo | suivi, arbre | existe |
+| `/scan` | `sensor_msgs/LaserScan` | LiDAR ou Gazebo | champ de forces, arbre, SLAM | existe |
+| `/odom` | `nav_msgs/Odometry` | robot ou Gazebo | suivi, arbre, SLAM | existe |
+| `/map` | `nav_msgs/OccupancyGrid` | SLAM | RViz, AMCL | existe |
 | `/rgb_camera/image` | `sensor_msgs/Image` | Gazebo, plus tard la caméra | perception, faux détecteur | existe en simulation |
 | `/sim/ball/pose` | `geometry_msgs/PoseStamped` | Gazebo seulement | mesure de l'erreur du suivi | existe en simulation |
 | `/perception/detections` | `vision_msgs/Detection2DArray` | perception | benchmark Edge Computing | à faire |
@@ -45,6 +46,13 @@ Quelques règles valent pour tous les topics :
   conversions.
 - Un nœud qui lit un topic vérifie que la donnée est récente. Le champ de forces arrête le
   robot sans `/scan` ni consigne depuis 0,5 s.
+
+La cartographie est confiée à `slam_toolbox`, le nœud standard de ROS2, plutôt qu'à un nœud
+maison : il publie `/map` et le lien TF `map -> odom`, qui corrige la dérive de l'odométrie.
+Il lit `/scan` et la TF `odom -> base_footprint`, et ne s'insère pas dans la boucle de
+contrôle. Plus tard, AMCL prendra le relais sur une carte sauvegardée et publiera le même
+lien `map -> odom` ; il faudra alors arrêter `slam_toolbox`. En simulation, `arena -> odom`
+est coupé quand le SLAM tourne, sinon `odom` aurait deux parents.
 
 ## L'arbre de comportement
 

@@ -15,6 +15,7 @@ docker/run.sh ros2 launch roscket_simulation arena.launch.py
 | `gui` | `true` | ouvre la fenêtre de Gazebo |
 | `rviz` | `false` | ouvre RViz2 avec le robot, le LiDAR, l'image et la balle |
 | `x`, `y`, `yaw` | `-0.5`, `0.0`, `0.0` | position de départ du robot |
+| `odom_in_arena` | `true` | place `odom` dans `arena` ; passer `false` quand le SLAM publie `map -> odom` |
 | `arena_config` | `config/arena.yaml` | dimensions du terrain et position des pylônes |
 | `camera_pitch` et les autres | voir `Description/README.md` | réglage de la caméra |
 
@@ -63,6 +64,10 @@ Deux limites du moteur physique, à garder en tête pour le suivi :
 La position de la balle est dans `arena`, alors que l'odométrie part de `odom`, là où le
 robot apparaît. Le lancement publie un lien fixe de `arena` vers `odom` à la position de
 départ. Ce lien est juste au départ, puis dérive avec l'odométrie des roues.
+
+Quand le SLAM tourne, il publie lui-même `map -> odom`. Un repère ne pouvant avoir qu'un
+seul parent, on coupe alors le lien fixe avec `odom_in_arena:=false` :
+`arena_slam.launch.py` de `SLAM/` s'en charge.
 
 ## Les topics
 
