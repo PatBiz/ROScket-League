@@ -21,6 +21,7 @@ def generate_launch_description():
 
     use_sim_time = LaunchConfiguration('use_sim_time')
     rviz = LaunchConfiguration('rviz')
+    color_mode = LaunchConfiguration('color_mode')
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -28,7 +29,10 @@ def generate_launch_description():
             description='true when the robot runs in Gazebo'),
         DeclareLaunchArgument(
             'rviz', default_value='false',
-            description='Open RViz2 on the map and the LiDAR scan'),
+            description='Open RViz2 on the map and the colored LiDAR points'),
+        DeclareLaunchArgument(
+            'color_mode', default_value='range',
+            description='Color points by range or by map cell (range or map)'),
         DeclareLaunchArgument(
             'slam_params_file', default_value=default_params,
             description='Full path to the slam_toolbox parameters file'),
@@ -42,6 +46,16 @@ def generate_launch_description():
                 LaunchConfiguration('slam_params_file'),
                 {'use_sim_time': ParameterValue(use_sim_time, value_type=bool)},
             ],
+            output='screen'),
+
+        # Publish the LiDAR returns as colored points, in the scan frame, for RViz2.
+        Node(
+            package='roscket_slam', executable='scan_colors',
+            name='scan_colors',
+            parameters=[{
+                'use_sim_time': ParameterValue(use_sim_time, value_type=bool),
+                'color_mode': color_mode,
+            }],
             output='screen'),
 
         Node(

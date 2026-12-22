@@ -26,15 +26,31 @@ Visualization Manager:
           Topic:
               Value: /map
           Value: true
+        - Class: rviz_default_plugins/PointCloud2
+          Name: Colored Lidar
+          Enabled: true
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /slam/scan_colored
+          Style: Flat Squares
+          Size (m): 0.04
+          Color Transformer: RGB8
+          Position Transformer: XYZ
+          Decay Time: 0
+          Selectable: true
+          Value: true
         - Class: rviz_default_plugins/LaserScan
           Name: LaserScan
-          Enabled: true
+          Enabled: false
           Topic:
               Value: /scan
           Size (m): 0.03
           Color Transformer: FlatColor
           Color: 255; 0; 0
-          Value: true
+          Value: false
         - Class: rviz_default_plugins/RobotModel
           Name: RobotModel
           Enabled: true

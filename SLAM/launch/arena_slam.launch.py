@@ -7,7 +7,7 @@ import os
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
@@ -15,15 +15,20 @@ from launch.substitutions import LaunchConfiguration
 
 def include(package, launch_file, arguments=None, condition=None):
     path = os.path.join(get_package_share_directory(package), 'launch', launch_file)
-    return IncludeLaunchDescription(
-        PythonLaunchDescriptionSource(path),
-        launch_arguments=(arguments or {}).items(),
-        condition=condition)
+    # Each include gets its own launch configuration scope, so setting rviz:=false for
+    # one child does not overwrite the top-level rviz:=true meant for the SLAM RViz.
+    return GroupAction([
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(path),
+            launch_arguments=(arguments or {}).items(),
+            condition=condition)
+    ], scoped=True)
 
 
 def generate_launch_description():
     gui = LaunchConfiguration('gui')
     rviz = LaunchConfiguration('rviz')
+    color_mode = LaunchConfiguration('color_mode')
     drive = LaunchConfiguration('drive')
     x = LaunchConfiguration('x')
     y = LaunchConfiguration('y')
@@ -34,7 +39,10 @@ def generate_launch_description():
             'gui', default_value='true', description='Open the Gazebo window'),
         DeclareLaunchArgument(
             'rviz', default_value='false',
-            description='Open RViz2 on the map and the LiDAR scan'),
+            description='Open RViz2 on the map and the colored LiDAR points'),
+        DeclareLaunchArgument(
+            'color_mode', default_value='range',
+            description='Color points by range or by map cell (range or map)'),
         DeclareLaunchArgument(
             'drive', default_value='true',
             description='Let the behavior tree wander while the map is built'),
@@ -56,6 +64,7 @@ def generate_launch_description():
         include('roscket_slam', 'slam.launch.py', {
             'use_sim_time': 'true',
             'rviz': rviz,
+            'color_mode': color_mode,
         }),
 
         # Wander is only for the demo; on the real robot the driver is already there.

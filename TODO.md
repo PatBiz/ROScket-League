@@ -87,6 +87,9 @@ quelque chose qui concerne les autres.
 - [x] Lancer `slam_toolbox` sur le LDS-01 dans `roscket_slam` : `/map`, `map -> odom`, et
   une carte sauvegardable au format de `map_server`. Le lancement `arena_slam.launch.py`
   cartographie l'arène pendant que l'arbre de comportement fait errer le robot.
+- [x] Colorier les points du LiDAR dans RViz2 (`/slam/scan_colored`) et vérifier
+  automatiquement que la carte contient tous les obstacles de `arena.yaml`
+  (`check_obstacles`).
 - [ ] Charger la carte sauvegardée avec `map_server`, et localiser le robot avec AMCL.
 - [ ] Comparer la position d'AMCL à la vraie position du robot dans Gazebo, puis remplacer
   AMCL par les poteaux si la carte ne suffit pas.

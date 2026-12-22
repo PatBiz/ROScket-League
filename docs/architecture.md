@@ -28,6 +28,7 @@ donnée doit garder son heure de mesure.
 | `/scan` | `sensor_msgs/LaserScan` | LiDAR ou Gazebo | champ de forces, arbre, SLAM | existe |
 | `/odom` | `nav_msgs/Odometry` | robot ou Gazebo | suivi, arbre, SLAM | existe |
 | `/map` | `nav_msgs/OccupancyGrid` | SLAM | RViz, AMCL | existe |
+| `/slam/scan_colored` | `sensor_msgs/PointCloud2` | SLAM (`scan_colors`) | RViz | existe |
 | `/rgb_camera/image` | `sensor_msgs/Image` | Gazebo, plus tard la caméra | perception, faux détecteur | existe en simulation |
 | `/sim/ball/pose` | `geometry_msgs/PoseStamped` | Gazebo seulement | mesure de l'erreur du suivi | existe en simulation |
 | `/perception/detections` | `vision_msgs/Detection2DArray` | perception | benchmark Edge Computing | à faire |

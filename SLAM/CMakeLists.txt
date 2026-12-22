@@ -7,5 +7,7 @@ project(roscket_slam)
 find_package(ament_cmake REQUIRED)
 
 install(DIRECTORY config launch rviz DESTINATION share/${PROJECT_NAME})
+install(PROGRAMS scripts/check_obstacles scripts/drive_route scripts/scan_colors
+        DESTINATION lib/${PROJECT_NAME})
 
 ament_package()
