@@ -1,0 +1,112 @@
+Panels:
+    - Class: rviz_common/Displays
+      Name: Displays
+    - Class: rviz_common/Views
+      Name: Views
+Visualization Manager:
+    Class: ""
+    Displays:
+        - Class: rviz_default_plugins/Grid
+          Name: Grid
+          Enabled: true
+          Cell Size: 0.25
+          Plane Cell Count: 12
+          Reference Frame: <Fixed Frame>
+          Value: true
+        - Class: rviz_default_plugins/RobotModel
+          Name: RobotModel
+          Enabled: true
+          Description Source: Topic
+          Description Topic:
+              Value: /robot_description
+          Value: true
+        - Class: rviz_default_plugins/LaserScan
+          Name: LaserScan
+          Enabled: true
+          Topic:
+              Value: /scan
+          Size (m): 0.015
+          Color Transformer: FlatColor
+          Color: 255; 0; 0
+          Value: true
+        - Class: rviz_default_plugins/PointCloud2
+          Name: Colored Lidar
+          Enabled: true
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /slam/scan_colored
+          Style: Flat Squares
+          Size (m): 0.03
+          Color Transformer: RGB8
+          Position Transformer: XYZ
+          Decay Time: 0
+          Selectable: true
+          Value: true
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field sum
+          Enabled: true
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/sum
+          Value: true
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field repulsion
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/repulsion
+          Value: false
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field wander
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/wander
+          Value: false
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field attraction
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/attraction
+          Value: false
+        - Class: rviz_default_plugins/TF
+          Name: TF
+          Enabled: false
+          Value: false
+    Enabled: true
+    Global Options:
+        Fixed Frame: odom
+        Frame Rate: 30
+    Tools:
+        - Class: rviz_default_plugins/MoveCamera
+    Views:
+        Current:
+            Class: rviz_default_plugins/Orbit
+            Distance: 3.5
+            Focal Point:
+                X: 0
+                Y: 0
+                Z: 0
+            Pitch: 0.9
+            Yaw: 3.14
+            Name: Current View
+            Target Frame: <Fixed Frame>
+Window Geometry:
+    Height: 900
+    Width: 1400

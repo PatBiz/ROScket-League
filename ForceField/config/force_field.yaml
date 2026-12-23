@@ -21,6 +21,17 @@ force_field:
     wander_max_angle: 0.8
     rate: 10.0
 
+    # Quiver field published on /force_field/field/* in the field frame. The lattice is
+    # centred on the robot, one arrow every field_grid_resolution metres, and covers
+    # field_half_width by field_half_height around it.
+    field_frame: odom
+    field_grid_resolution: 0.3
+    field_half_width: 1.0
+    field_half_height: 0.75
+    field_arrow_scale: 0.8
+    field_max_length: 0.2
+    field_color_max: 0.3
+
     # Multipliers on the schema gains sent by the tree, 0 disables the schema.
     repulsion_gain_scale: 1.0
     attraction_gain_scale: 1.0

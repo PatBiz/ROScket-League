@@ -13,7 +13,7 @@ docker/run.sh ros2 launch roscket_simulation arena.launch.py
 | Argument | Défaut | Rôle |
 |---|---|---|
 | `gui` | `true` | ouvre la fenêtre de Gazebo |
-| `rviz` | `false` | ouvre RViz2 avec le robot, le LiDAR, l'image et la balle |
+| `rviz` | `false` | ouvre RViz2 avec le robot, le LiDAR, l'image, la balle et le champ de forces |
 | `x`, `y`, `yaw` | `-0.5`, `0.0`, `0.0` | position de départ du robot |
 | `odom_in_arena` | `true` | place `odom` dans `arena` ; passer `false` quand le SLAM publie `map -> odom` |
 | `arena_config` | `config/arena.yaml` | dimensions du terrain et position des pylônes |

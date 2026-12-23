@@ -18,6 +18,46 @@ Visualization Manager:
           Description Topic:
               Value: /robot_description
           Value: true
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field sum
+          Enabled: true
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/sum
+          Value: true
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field repulsion
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/repulsion
+          Value: false
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field wander
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/wander
+          Value: false
+        - Class: rviz_default_plugins/MarkerArray
+          Name: Force field attraction
+          Enabled: false
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /force_field/field/attraction
+          Value: false
         - Class: rviz_default_plugins/TF
           Name: TF
           Enabled: false
@@ -27,9 +67,25 @@ Visualization Manager:
           Enabled: true
           Topic:
               Value: /scan
-          Size (m): 0.02
+          Size (m): 0.015
           Color Transformer: FlatColor
           Color: 255; 0; 0
+          Value: true
+        - Class: rviz_default_plugins/PointCloud2
+          Name: Colored Lidar
+          Enabled: true
+          Topic:
+              Depth: 5
+              Durability Policy: Volatile
+              History Policy: Keep Last
+              Reliability Policy: Reliable
+              Value: /slam/scan_colored
+          Style: Flat Squares
+          Size (m): 0.03
+          Color Transformer: RGB8
+          Position Transformer: XYZ
+          Decay Time: 0
+          Selectable: true
           Value: true
         - Class: rviz_default_plugins/Pose
           Name: Ball true pose

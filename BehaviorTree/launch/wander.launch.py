@@ -19,7 +19,7 @@ def generate_launch_description():
         get_package_share_directory('roscket_bt'), 'trees', 'wander.xml'
     )
     rviz_config = os.path.join(
-        get_package_share_directory('turtlebot3_description'), 'rviz', 'model.rviz'
+        get_package_share_directory('roscket_force_field'), 'rviz', 'force_field.rviz'
     )
     default_force_field_params = os.path.join(
         get_package_share_directory('roscket_force_field'),'config', 'force_field.yaml'
@@ -40,7 +40,7 @@ def generate_launch_description():
         ),
         DeclareLaunchArgument(
             'rviz', default_value='false',
-            description='Open RViz2 with the TurtleBot3 view of the TF course',
+            description='Open RViz2 with the force field markers and LiDAR',
         ),
         Node(
             package='roscket_force_field', executable='force_field',

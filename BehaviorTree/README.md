@@ -52,7 +52,7 @@ docker/run.sh ros2 launch roscket_bt simulation.launch.py rviz:=true
 | Argument | Défaut | Effet |
 |---|---|---|
 | `gui` | `true` | ouvre la fenêtre de Gazebo |
-| `rviz` | `false` | ouvre RViz2 avec la vue TurtleBot3 du cours sur les TF |
+| `rviz` | `false` | ouvre RViz2 avec le champ de forces, le LiDAR et le modèle |
 | `tree_file` | `trees/wander.xml` | arbre à charger |
 | `force_field_params_file` | `force_field/config/force_field.yaml` | paramètres du champ de forces |
 
