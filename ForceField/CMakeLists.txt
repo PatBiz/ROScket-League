@@ -9,6 +9,7 @@ add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 find_package(ament_cmake REQUIRED)
 find_package(geometry_msgs REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 find_package(roscket_interfaces REQUIRED)
 find_package(sensor_msgs REQUIRED)
 find_package(tf2 REQUIRED)
@@ -20,6 +21,7 @@ target_compile_features(force_field PUBLIC cxx_std_17)
 ament_target_dependencies(force_field
     geometry_msgs
     rclcpp
+    rcl_interfaces
     roscket_interfaces
     sensor_msgs
     tf2
@@ -28,5 +30,6 @@ ament_target_dependencies(force_field
 )
 
 install(TARGETS force_field DESTINATION lib/${PROJECT_NAME})
+install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
 
 ament_package()

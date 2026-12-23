@@ -1,0 +1,26 @@
+# Copyright (c) 2026 Semy BENADY
+# SPDX-License-Identifier: Apache-2.0
+
+# Parameters of the force field controller. The schema weights come from the behavior
+# tree on /force_field/command; the gains here scale them statically at launch, and can
+# be changed live with `ros2 param set /force_field repulsion_gain_scale 1.5`.
+force_field:
+  ros__parameters:
+    robot_frame: base_footprint
+    odom_frame: odom
+    influence_distance: 0.5
+    sector_count: 36
+    slow_radius: 0.3
+    turn_gain: 2.0
+    max_linear: 0.2
+    max_angular: 1.5
+    scan_timeout: 0.5
+    command_timeout: 0.5
+    wander_min_period: 2.0
+    wander_max_period: 5.0
+    wander_max_angle: 0.8
+    rate: 10.0
+
+    # Multipliers on the schema gains sent by the tree, 0 disables the schema.
+    repulsion_gain_scale: 1.0
+    attraction_gain_scale: 1.0

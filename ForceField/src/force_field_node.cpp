@@ -15,6 +15,8 @@
 
 #include <geometry_msgs/msg/point_stamped.hpp>
 #include <geometry_msgs/msg/twist.hpp>
+#include <rcl_interfaces/msg/parameter_descriptor.hpp>
+#include <rcl_interfaces/msg/set_parameters_result.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <tf2/exceptions.h>
@@ -68,6 +70,17 @@ public:
         wander_max_angle_ = declare_parameter("wander_max_angle", 0.8);
         const double rate = declare_parameter("rate", 10.0);
 
+        // Multipliers on the schema gains received from the tree. The tree still decides
+        // whether a schema runs (gain 0 disables it); these scale its weight statically
+        // from the YAML file and dynamically through `ros2 param set`.
+        repulsion_gain_scale_ = declare_scale("repulsion_gain_scale");
+        attraction_gain_scale_ = declare_scale("attraction_gain_scale");
+        parameter_callback_ = add_on_set_parameters_callback(
+            [this](const std::vector<rclcpp::Parameter> & parameters) {
+                return on_set_parameters(parameters);
+            }
+        );
+
         tf_buffer_ = std::make_unique<tf2_ros::Buffer>(get_clock());
         tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_);
 
@@ -93,6 +106,53 @@ public:
     }
 
 private:
+    static constexpr double max_gain_scale_ = 10.0;
+
+    double declare_scale(const std::string & name)
+    {
+        rcl_interfaces::msg::ParameterDescriptor descriptor;
+        descriptor.description = "Multiplier on the schema gain sent by the behavior tree";
+        descriptor.read_only = false;
+        descriptor.floating_point_range.resize(1);
+        descriptor.floating_point_range[0].from_value = 0.0;
+        descriptor.floating_point_range[0].to_value = max_gain_scale_;
+        descriptor.floating_point_range[0].step = 0.0;
+        return declare_parameter(name, 1.0, descriptor);
+    }
+
+    rcl_interfaces::msg::SetParametersResult on_set_parameters(
+        const std::vector<rclcpp::Parameter> & parameters)
+    {
+        rcl_interfaces::msg::SetParametersResult result;
+        result.successful = true;
+        for (const auto & parameter : parameters) {
+            const auto & name = parameter.get_name();
+            if (name != "repulsion_gain_scale" && name != "attraction_gain_scale") {
+                continue;
+            }
+            if (parameter.get_type() != rcl_interfaces::msg::ParameterType::PARAMETER_DOUBLE) {
+                result.successful = false;
+                result.reason = name + " must be a double";
+                return result;
+            }
+            const double value = parameter.as_double();
+            if (!std::isfinite(value) || value < 0.0 || value > max_gain_scale_) {
+                result.successful = false;
+                result.reason = name + " must be finite and between 0 and 10";
+                return result;
+            }
+        }
+        // Validation passed for every parameter: apply them together.
+        for (const auto & parameter : parameters) {
+            if (parameter.get_name() == "repulsion_gain_scale") {
+                repulsion_gain_scale_ = parameter.as_double();
+            } else if (parameter.get_name() == "attraction_gain_scale") {
+                attraction_gain_scale_ = parameter.as_double();
+            }
+        }
+        return result;
+    }
+
     void step()
     {
         const rclcpp::Time t = now();
@@ -117,13 +177,17 @@ private:
         try {
             Vec2 sum;
             if (command_->repulsion_gain > 0.0) {
-                sum = add(sum, repulsion(*scan_, command_->repulsion_gain));
+                sum = add(sum,
+                    repulsion(*scan_, command_->repulsion_gain * repulsion_gain_scale_)
+                );
             }
             if (command_->wander_gain > 0.0) {
                 sum = add(sum, wander(t, command_->wander_gain));
             }
             if (command_->attraction_gain > 0.0 && !command_->header.frame_id.empty()) {
-                sum = add(sum, attraction(*command_));
+                sum = add(sum,
+                    attraction(*command_, command_->attraction_gain * attraction_gain_scale_)
+                );
             }
             cmd = to_twist(sum);
         } catch (const tf2::TransformException & e) {
@@ -207,7 +271,7 @@ private:
 
     // Attractive field toward the target, constant far away and fading inside slow_radius so
     // that the robot stops on the target.
-    Vec2 attraction(const roscket_interfaces::msg::FieldCommand & command)
+    Vec2 attraction(const roscket_interfaces::msg::FieldCommand & command, double gain)
     {
         geometry_msgs::msg::PointStamped target;
         target.header.frame_id = command.header.frame_id;
@@ -218,7 +282,7 @@ private:
         if (d < 0.02) {
             return {};
         }
-        const double magnitude = command.attraction_gain * std::min(1.0, d / slow_radius_);
+        const double magnitude = gain * std::min(1.0, d / slow_radius_);
         return {magnitude * p.point.x / d, magnitude * p.point.y / d};
     }
 
@@ -250,6 +314,8 @@ private:
     double wander_min_period_;
     double wander_max_period_;
     double wander_max_angle_;
+    double repulsion_gain_scale_;
+    double attraction_gain_scale_;
 
     std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
     std::unique_ptr<tf2_ros::TransformListener> tf_listener_;
@@ -257,6 +323,7 @@ private:
     rclcpp::Subscription<sensor_msgs::msg::LaserScan>::SharedPtr scan_sub_;
     rclcpp::Subscription<roscket_interfaces::msg::FieldCommand>::SharedPtr command_sub_;
     rclcpp::TimerBase::SharedPtr timer_;
+    rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameter_callback_;
 
     // The times use the ROS clock, which follows Gazebo when use_sim_time is set. Comparing
     // them with a time of another clock would throw.

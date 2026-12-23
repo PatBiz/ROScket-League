@@ -54,6 +54,7 @@ docker/run.sh ros2 launch roscket_bt simulation.launch.py rviz:=true
 | `gui` | `true` | ouvre la fenêtre de Gazebo |
 | `rviz` | `false` | ouvre RViz2 avec la vue TurtleBot3 du cours sur les TF |
 | `tree_file` | `trees/wander.xml` | arbre à charger |
+| `force_field_params_file` | `force_field/config/force_field.yaml` | paramètres du champ de forces |
 
 Gazebo montre le monde tel qu'il est, et RViz2 montre ce que le robot perçoit : le
 balayage du LiDAR, le modèle et les repères.

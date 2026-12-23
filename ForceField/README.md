@@ -46,5 +46,18 @@ plafonnées à 0,2 m/s et 1,5 rad/s, sous les maxima du Burger.
 | `max_linear`, `max_angular` | 0,2 m/s, 1,5 rad/s | plafonds de vitesse |
 | `wander_min_period`, `wander_max_period` | 2 s, 5 s | durée d'un cap d'errance |
 | `wander_max_angle` | 0,8 rad | écart maximal d'un nouveau cap |
+| `repulsion_gain_scale`, `attraction_gain_scale` | 1,0 | multiplicateurs des gains de schéma, entre 0 et 10 |
 | `scan_timeout`, `command_timeout` | 0,5 s | âge au-delà duquel le robot s'arrête |
 | `robot_frame`, `odom_frame` | `base_footprint`, `odom` | repères du robot |
+
+Les paramètres sont dans `config/force_field.yaml`, chargé par `wander.launch.py`
+(argument `force_field_params_file`). Les gains des schémas viennent de l'arbre par
+`/force_field/command` ; les deux échelles les multiplient. Elles se règlent au lancement
+dans le YAML, ou à chaud sans redémarrer :
+
+```bash
+docker/run.sh ros2 param set /force_field repulsion_gain_scale 1.5
+```
+
+Une échelle nulle désactive le schéma même si l'arbre l'active, et une valeur hors de
+[0, 10] ou non finie est refusée.

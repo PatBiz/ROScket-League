@@ -16,32 +16,51 @@ from launch_ros.actions import Node
 def generate_launch_description():
     use_sim_time = LaunchConfiguration('use_sim_time')
     default_tree = os.path.join(
-        get_package_share_directory('roscket_bt'), 'trees', 'wander.xml')
+        get_package_share_directory('roscket_bt'), 'trees', 'wander.xml'
+    )
     rviz_config = os.path.join(
-        get_package_share_directory('turtlebot3_description'), 'rviz', 'model.rviz')
+        get_package_share_directory('turtlebot3_description'), 'rviz', 'model.rviz'
+    )
+    default_force_field_params = os.path.join(
+        get_package_share_directory('roscket_force_field'),'config', 'force_field.yaml'
+    )
 
     return LaunchDescription([
         DeclareLaunchArgument(
             'use_sim_time', default_value='false',
-            description='true when the robot runs in Gazebo'),
+            description='true when the robot runs in Gazebo',
+        ),
         DeclareLaunchArgument(
             'tree_file', default_value=default_tree,
-            description='XML file of the behavior tree'),
+            description='XML file of the behavior tree',
+        ),
+        DeclareLaunchArgument(
+            'force_field_params_file', default_value=default_force_field_params,
+            description='Full path to the force field parameters file',
+        ),
         DeclareLaunchArgument(
             'rviz', default_value='false',
-            description='Open RViz2 with the TurtleBot3 view of the TF course'),
+            description='Open RViz2 with the TurtleBot3 view of the TF course',
+        ),
         Node(
             package='roscket_force_field', executable='force_field',
-            parameters=[{'use_sim_time': use_sim_time}], output='screen'),
+            parameters=[
+                LaunchConfiguration('force_field_params_file'),
+                {'use_sim_time': use_sim_time},
+            ],
+            output='screen',
+        ),
         Node(
             package='roscket_bt', executable='behavior_tree',
             parameters=[{
                 'use_sim_time': use_sim_time,
                 'tree_file': LaunchConfiguration('tree_file'),
             }],
-            output='screen'),
+            output='screen',
+        ),
         Node(
             package='rviz2', executable='rviz2', arguments=['-d', rviz_config],
             parameters=[{'use_sim_time': use_sim_time}],
-            condition=IfCondition(LaunchConfiguration('rviz'))),
+            condition=IfCondition(LaunchConfiguration('rviz')),
+        ),
     ])
