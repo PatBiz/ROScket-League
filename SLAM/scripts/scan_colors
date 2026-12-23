@@ -121,7 +121,7 @@ class ScanColors(Node):
         span = max(upper - msg.range_min, 1e-6)
         ratio = np.clip((ranges - msg.range_min) / span, 0.0, 1.0)
         # Near is red (hue 0), far is blue (hue 2/3).
-        hue = (1.0 - ratio) * (2.0 / 3.0)
+        hue = ratio * (2.0 / 3.0)
         return hsv_colors(hue).astype(np.uint8)
 
     def map_colors(self, frame_id, x, y):

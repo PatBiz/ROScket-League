@@ -72,5 +72,7 @@ slam_toolbox:
     minimum_angle_penalty: 0.9
     minimum_distance_penalty: 0.5
     use_response_expansion: true
-    min_pass_through: 2
+    # Karto requires cell pass count > min_pass_through, so 1 needs two beams.
+    # 2 required three beams and dropped isolated hits from the 1-degree LDS-01.
+    min_pass_through: 1
     occupancy_threshold: 0.1
