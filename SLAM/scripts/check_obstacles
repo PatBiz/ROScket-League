@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 PatBiz
+# SPDX-License-Identifier: Apache-2.0
+
+"""Check that /map contains every static obstacle of the arena.
+
+The expected walls, goal parts, posts and pylons come from Simulation/config/arena.yaml,
+the same file that builds the arena in Gazebo. Since the SLAM map starts at the initial
+pose of the robot, the arena geometry is moved into the map frame with --x, --y and --yaw.
+Each obstacle is sampled, then each sample is compared with the nearest occupied cell of
+the map. The script exits with status 1 if an obstacle is not covered enough.
+"""
+
+import argparse
+import math
+import sys
+import time
+
+from ament_index_python.packages import get_package_share_directory
+import numpy as np
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.utilities import remove_ros_args
+from nav_msgs.msg import OccupancyGrid
+import yaml
+
+
+def sample_segment(start, end, step):
+    """Points every step along a segment, with both ends included."""
+    length = math.hypot(end[0] - start[0], end[1] - start[1])
+    count = max(1, int(math.ceil(length / step)))
+    return [
+        (start[0] + (end[0] - start[0]) * i / count,
+         start[1] + (end[1] - start[1]) * i / count)
+        for i in range(count + 1)
+    ]
+
+
+def yaw_from_quaternion(q):
+    return math.atan2(
+        2.0 * (q.w * q.z + q.x * q.y),
+        1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+
+
+def expected_obstacles(config, step):
+    """Return [(name, points, radius)] in the arena frame, from arena.yaml."""
+    field = config['field']
+    wall = config['wall']
+    goal = config['goal']
+    half_length = field['length'] / 2.0
+    half_width = field['width'] / 2.0
+    wall_t = wall['thickness']
+    half_goal = goal['width'] / 2.0
+    goal_depth = goal['depth']
+    post_r = goal['post_radius']
+
+    obstacles = []
+
+    def add_segment(name, start, end):
+        obstacles.append((name, sample_segment(start, end, step), 0.0))
+
+    def add_column(name, x, y, radius):
+        obstacles.append((name, [(x, y)], radius))
+
+    side_x = half_length + wall_t
+    side_y = half_width + wall_t / 2.0
+    add_segment('side_wall_left', (-side_x, side_y), (side_x, side_y))
+    add_segment('side_wall_right', (-side_x, -side_y), (side_x, -side_y))
+
+    for name, side in (('blue_goal', -1), ('red_goal', 1)):
+        end_x = side * (half_length + wall_t / 2.0)
+        add_segment(f'{name}_wall_left', (end_x, half_goal), (end_x, half_width))
+        add_segment(f'{name}_wall_right', (end_x, -half_width), (end_x, -half_goal))
+
+        back_x = side * (half_length + goal_depth + wall_t / 2.0)
+        add_segment(f'{name}_back', (back_x, -half_goal - wall_t),
+                    (back_x, half_goal + wall_t))
+
+        side_x0 = side * half_length
+        side_x1 = side * (half_length + goal_depth)
+        add_segment(f'{name}_side_left', (side_x0, half_goal + wall_t / 2.0),
+                    (side_x1, half_goal + wall_t / 2.0))
+        add_segment(f'{name}_side_right', (side_x0, -half_goal - wall_t / 2.0),
+                    (side_x1, -half_goal - wall_t / 2.0))
+
+        post_x = side * half_length
+        post_y = half_goal + post_r
+        add_column(f'{name}_post_left', post_x, post_y, post_r)
+        add_column(f'{name}_post_right', post_x, -post_y, post_r)
+
+    pylon_r = config['pylons']['radius']
+    for index, (px, py) in enumerate(config['pylons']['positions']):
+        add_column(f'pylon_{index}', px, py, pylon_r)
+
+    return obstacles
+
+
+class MapListener(Node):
+
+    def __init__(self, topic):
+        super().__init__('check_obstacles')
+        self.map = None
+        qos = QoSProfile(
+            depth=1,
+            reliability=ReliabilityPolicy.RELIABLE,
+            durability=DurabilityPolicy.TRANSIENT_LOCAL)
+        self.create_subscription(OccupancyGrid, topic, self.on_map, qos)
+
+    def on_map(self, msg):
+        self.map = msg
+
+
+def main():
+    default_config = (
+        get_package_share_directory('roscket_simulation') + '/config/arena.yaml')
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument('--arena-config', default=default_config,
+                        help='arena YAML file used by the simulation')
+    parser.add_argument('--x', type=float, default=-0.5,
+                        help='robot start x in the arena, in m')
+    parser.add_argument('--y', type=float, default=0.0,
+                        help='robot start y in the arena, in m')
+    parser.add_argument('--yaw', type=float, default=0.0,
+                        help='robot start heading in the arena, in rad')
+    parser.add_argument('--map-topic', default='/map',
+                        help='OccupancyGrid topic to check')
+    parser.add_argument('--step', type=float, default=0.05,
+                        help='distance between samples along a wall, in m')
+    parser.add_argument('--tolerance', type=float, default=0.12,
+                        help='maximum distance from a sample to an occupied cell, in m')
+    parser.add_argument('--min-coverage', type=float, default=0.8,
+                        help='fraction of an obstacle that must be covered to pass')
+    parser.add_argument('--timeout', type=float, default=10.0,
+                        help='seconds to wait for the first map')
+    args = parser.parse_args(remove_ros_args(sys.argv)[1:])
+
+    with open(args.arena_config, 'r', encoding='utf-8') as stream:
+        config = yaml.safe_load(stream)
+
+    rclpy.init()
+    node = MapListener(args.map_topic)
+    deadline = time.monotonic() + args.timeout
+    while node.map is None and time.monotonic() < deadline and rclpy.ok():
+        rclpy.spin_once(node, timeout_sec=0.1)
+
+    if node.map is None:
+        node.get_logger().error(f'No message on {args.map_topic}')
+        node.destroy_node()
+        rclpy.shutdown()
+        sys.exit(1)
+
+    msg = node.map
+    node.destroy_node()
+    rclpy.shutdown()
+
+    info = msg.info
+    grid = np.asarray(msg.data, dtype=np.int16).reshape(info.height, info.width)
+    occupied_y, occupied_x = np.nonzero(grid >= 50)
+    if len(occupied_x) == 0:
+        print('The map has no occupied cell.')
+        sys.exit(1)
+
+    origin = info.origin
+    origin_yaw = yaw_from_quaternion(origin.orientation)
+    cell_x = (occupied_x + 0.5) * info.resolution
+    cell_y = (occupied_y + 0.5) * info.resolution
+    occupied = np.column_stack([
+        origin.position.x + math.cos(origin_yaw) * cell_x - math.sin(origin_yaw) * cell_y,
+        origin.position.y + math.sin(origin_yaw) * cell_x + math.cos(origin_yaw) * cell_y,
+    ])
+
+    c, s = math.cos(args.yaw), math.sin(args.yaw)
+
+    def arena_to_map(points):
+        points = np.asarray(points, dtype=float)
+        dx = points[:, 0] - args.x
+        dy = points[:, 1] - args.y
+        return np.column_stack([c * dx + s * dy, -s * dx + c * dy])
+
+    print(f'Map: {info.width} x {info.height} cells at {info.resolution:.3f} m, '
+          f'{len(occupied)} occupied cells')
+    print(f'Map bounds: x [{origin.position.x:.2f}, '
+          f'{origin.position.x + info.width * info.resolution:.2f}], '
+          f'y [{origin.position.y:.2f}, '
+          f'{origin.position.y + info.height * info.resolution:.2f}]')
+    print(f'Robot start in arena: ({args.x:.2f}, {args.y:.2f}, {args.yaw:.2f} rad)')
+    print(f'Tolerance: {args.tolerance:.2f} m, minimum coverage: '
+          f'{100.0 * args.min_coverage:.0f}%')
+    print()
+    print(f"{'Obstacle':<24} {'Covered':>10} {'Coverage':>9} {'Max dist':>10}  Status")
+
+    obstacles = expected_obstacles(config, args.step)
+    missing = []
+    for name, points, radius in obstacles:
+        map_points = arena_to_map(points)
+        distances = np.linalg.norm(
+            map_points[:, None, :] - occupied[None, :, :], axis=2)
+        nearest = distances.min(axis=1)
+        tolerance = args.tolerance + radius
+        covered = int(np.sum(nearest <= tolerance))
+        coverage = covered / len(points)
+        passed = coverage >= args.min_coverage
+        if not passed:
+            missing.append(name)
+        print(f'{name:<24} {covered:>4d}/{len(points):<5d} '
+              f'{100.0 * coverage:>8.0f}% {nearest.max():>9.2f}m  '
+              f'{"OK" if passed else "MISSING"}')
+
+    print()
+    if missing:
+        print(f'Obstacles not covered: {", ".join(missing)}')
+        sys.exit(1)
+    print(f'All {len(obstacles)} obstacles are covered.')
+
+
+if __name__ == '__main__':
+    main()

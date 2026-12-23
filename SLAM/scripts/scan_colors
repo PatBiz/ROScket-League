@@ -1,0 +1,218 @@
+#!/usr/bin/env python3
+# Copyright (c) 2026 PatBiz
+# SPDX-License-Identifier: Apache-2.0
+
+"""Turn the LiDAR scan into a colored point cloud for RViz2.
+
+The points stay in the frame of the scan, so RViz places them with the existing TF tree.
+Two color schemes are available:
+
+- range: rainbow from near (red) to far (blue);
+- map: green if the point falls on an occupied cell of /map, orange if it falls on a free
+  cell, red if the cell is unknown or the map or TF is not ready yet.
+"""
+
+import numpy as np
+import rclpy
+from nav_msgs.msg import OccupancyGrid
+from rclpy.executors import ExternalShutdownException
+from rclpy.node import Node
+from rclpy.qos import DurabilityPolicy, QoSProfile, ReliabilityPolicy
+from rclpy.qos import qos_profile_sensor_data
+from rclpy.time import Time
+from sensor_msgs.msg import LaserScan, PointCloud2, PointField
+import tf2_ros
+from tf2_ros import LookupException, ConnectivityException, ExtrapolationException
+
+OCCUPIED = (0, 255, 0)
+FREE = (255, 140, 0)
+UNKNOWN = (255, 0, 0)
+
+
+def pack_rgb(colors):
+    """Pack an N x 3 uint8 array as the float32 rgb field expected by RViz2."""
+    colors = np.asarray(colors, dtype=np.uint32)
+    packed = (colors[:, 0] << 16) | (colors[:, 1] << 8) | colors[:, 2]
+    return packed.astype(np.uint32).view(np.float32)
+
+
+def hsv_colors(hue):
+    """Convert hues in [0, 2/3] to RGB uint8, keeping saturation and value at 1."""
+    hue = np.asarray(hue, dtype=np.float32)
+    sector = np.floor(hue * 6.0).astype(int) % 6
+    fraction = hue * 6.0 - np.floor(hue * 6.0)
+    red = np.zeros(len(hue), dtype=np.float32)
+    green = np.zeros(len(hue), dtype=np.float32)
+    blue = np.zeros(len(hue), dtype=np.float32)
+
+    masks = [
+        (sector == 0, 1.0, fraction, 0.0),
+        (sector == 1, 1.0 - fraction, 1.0, 0.0),
+        (sector == 2, 0.0, 1.0, fraction),
+        (sector == 3, 0.0, 1.0 - fraction, 1.0),
+        (sector == 4, fraction, 0.0, 1.0),
+        (sector == 5, 1.0, 0.0, 1.0 - fraction),
+    ]
+    for mask, r, g, b in masks:
+        red[mask] = r if np.isscalar(r) else r[mask]
+        green[mask] = g if np.isscalar(g) else g[mask]
+        blue[mask] = b if np.isscalar(b) else b[mask]
+
+    return np.stack([red, green, blue], axis=1) * 255.0
+
+
+class ScanColors(Node):
+
+    def __init__(self):
+        super().__init__('scan_colors')
+        self.map_frame = self.declare_parameter('map_frame', 'map').value
+        self.mode = self.declare_parameter('color_mode', 'range').value.lower()
+        self.max_range = self.declare_parameter('max_range', 0.0).value
+        self.occupied_threshold = self.declare_parameter('occupied_threshold', 50).value
+
+        if self.mode not in ('range', 'map'):
+            raise ValueError(f"color_mode must be 'range' or 'map', not '{self.mode}'")
+
+        self.tf_buffer = tf2_ros.Buffer()
+        self.tf_listener = tf2_ros.TransformListener(self.tf_buffer, self)
+        self.map = None
+
+        self.publisher = self.create_publisher(PointCloud2, 'slam/scan_colored', 10)
+        self.create_subscription(
+            LaserScan, 'scan', self.on_scan, qos_profile_sensor_data)
+
+        if self.mode == 'map':
+            map_qos = QoSProfile(
+                depth=1,
+                reliability=ReliabilityPolicy.RELIABLE,
+                durability=DurabilityPolicy.TRANSIENT_LOCAL)
+            self.create_subscription(
+                OccupancyGrid, 'map', self.on_map, map_qos)
+
+        self.warned_tf = False
+        self.get_logger().info(f'Coloring /scan in {self.mode} mode')
+
+    def on_map(self, msg):
+        self.map = msg
+
+    def on_scan(self, msg):
+        ranges = np.asarray(msg.ranges, dtype=np.float32)
+        angles = msg.angle_min + np.arange(len(ranges), dtype=np.float32) * msg.angle_increment
+        valid = np.isfinite(ranges) & (ranges >= msg.range_min) & (ranges <= msg.range_max)
+        if self.max_range > 0.0:
+            valid &= ranges <= self.max_range
+
+        ranges = ranges[valid]
+        angles = angles[valid]
+        x = ranges * np.cos(angles)
+        y = ranges * np.sin(angles)
+
+        if len(ranges) == 0:
+            colors = np.zeros((0, 3), dtype=np.uint8)
+        elif self.mode == 'range':
+            colors = self.range_colors(msg, ranges)
+        else:
+            colors = self.map_colors(msg.header.frame_id, x, y)
+
+        self.publish_cloud(msg, x, y, colors)
+
+    def range_colors(self, msg, ranges):
+        upper = self.max_range if self.max_range > 0.0 else msg.range_max
+        span = max(upper - msg.range_min, 1e-6)
+        ratio = np.clip((ranges - msg.range_min) / span, 0.0, 1.0)
+        # Near is red (hue 0), far is blue (hue 2/3).
+        hue = ratio * (2.0 / 3.0)
+        return hsv_colors(hue).astype(np.uint8)
+
+    def map_colors(self, frame_id, x, y):
+        colors = np.tile(np.array(UNKNOWN, dtype=np.uint8), (len(x), 1))
+        if len(x) == 0 or self.map is None:
+            return colors
+
+        try:
+            transform = self.tf_buffer.lookup_transform(
+                self.map_frame, frame_id, Time())
+        except (LookupException, ConnectivityException, ExtrapolationException) as error:
+            if not self.warned_tf:
+                self.get_logger().warning(f'Waiting for {self.map_frame} -> {frame_id}: {error}')
+                self.warned_tf = True
+            return colors
+        self.warned_tf = False
+
+        rotation = transform.transform.rotation
+        qx, qy, qz, qw = rotation.x, rotation.y, rotation.z, rotation.w
+        r00 = 1.0 - 2.0 * (qy * qy + qz * qz)
+        r01 = 2.0 * (qx * qy - qz * qw)
+        r10 = 2.0 * (qx * qy + qz * qw)
+        r11 = 1.0 - 2.0 * (qx * qx + qz * qz)
+        translation = transform.transform.translation
+        map_x = r00 * x + r01 * y + translation.x
+        map_y = r10 * x + r11 * y + translation.y
+
+        info = self.map.info
+        origin = info.origin
+        qx, qy, qz, qw = (
+            origin.orientation.x, origin.orientation.y,
+            origin.orientation.z, origin.orientation.w)
+        yaw = np.arctan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
+        dx = map_x - origin.position.x
+        dy = map_y - origin.position.y
+        grid_x = np.floor((np.cos(yaw) * dx + np.sin(yaw) * dy) / info.resolution).astype(int)
+        grid_y = np.floor((-np.sin(yaw) * dx + np.cos(yaw) * dy) / info.resolution).astype(int)
+
+        inside = (
+            (grid_x >= 0) & (grid_x < info.width) &
+            (grid_y >= 0) & (grid_y < info.height))
+        if not np.any(inside):
+            return colors
+
+        grid = np.asarray(self.map.data, dtype=np.int16).reshape(info.height, info.width)
+        values = grid[grid_y[inside], grid_x[inside]]
+        inside_colors = np.where(
+            (values >= self.occupied_threshold)[:, None], OCCUPIED,
+            np.where((values >= 0)[:, None], FREE, UNKNOWN)).astype(np.uint8)
+        colors[inside] = inside_colors
+        return colors
+
+    def publish_cloud(self, scan, x, y, colors):
+        points = np.zeros(
+            len(x), dtype=[('x', '<f4'), ('y', '<f4'), ('z', '<f4'), ('rgb', '<f4')])
+        points['x'] = x
+        points['y'] = y
+        points['rgb'] = pack_rgb(colors)
+
+        cloud = PointCloud2()
+        cloud.header = scan.header
+        cloud.height = 1
+        cloud.width = len(x)
+        cloud.fields = [
+            PointField(name='x', offset=0, datatype=PointField.FLOAT32, count=1),
+            PointField(name='y', offset=4, datatype=PointField.FLOAT32, count=1),
+            PointField(name='z', offset=8, datatype=PointField.FLOAT32, count=1),
+            PointField(name='rgb', offset=12, datatype=PointField.FLOAT32, count=1),
+        ]
+        cloud.is_bigendian = False
+        cloud.point_step = 16
+        cloud.row_step = cloud.point_step * cloud.width
+        cloud.is_dense = True
+        cloud.data = points.tobytes()
+        self.publisher.publish(cloud)
+
+
+def main():
+    rclpy.init()
+    node = ScanColors()
+    try:
+        rclpy.spin(node)
+    except (KeyboardInterrupt, ExternalShutdownException):
+        pass
+    finally:
+        try:
+            node.destroy_node()
+        except KeyboardInterrupt:
+            pass
+        rclpy.try_shutdown()
+
+
+if __name__ == '__main__':
+    main()

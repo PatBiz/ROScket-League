@@ -1,4 +1,10 @@
 .local/
+
 build/
 install/
 log/
+
+*.egg-info/
+.venv/
+__pycache__/
+*.pyc

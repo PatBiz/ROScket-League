@@ -190,7 +190,11 @@
 
     <link name="base_scan">
         <visual>
-            <origin xyz="0 0 0.0" rpy="0 0 0"/>
+            <!-- The GPU LiDAR renders visuals, and this mesh is 39 mm tall around the
+                 scan plane (z -30 mm to +9 mm in base_scan). Keep its top below the
+                 plane, otherwise the sensor hits its own housing; Ogre2 culling makes
+                 those self-hits appear only when the robot is rotated. -->
+            <origin xyz="0 0 -0.013" rpy="0 0 0"/>
             <geometry>
                 <mesh filename="package://roscket_description/meshes/sensors/lds.stl" scale="0.001 0.001 0.001"/>
             </geometry>

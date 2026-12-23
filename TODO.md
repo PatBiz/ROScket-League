@@ -22,6 +22,7 @@ quelque chose qui concerne les autres.
 | 2. Suivi de la balle | un petit nœud qui simule la balle sans Gazebo, en attendant la piste 1 |
 | 3. Comportement | `/ball/state` publié à la main avec `ros2 topic pub`, en attendant la piste 2 |
 | 4. Perception | ne dépend de personne |
+| 5. Cartographie et localisation | ne dépend de personne ; la carte servira à tous |
 
 ### 1. Simulation et mécanique
 
@@ -58,7 +59,8 @@ quelque chose qui concerne les autres.
   le robot peut atteindre à 0,22 m/s, et l'afficher dans RViz2.
 - [ ] Quand la balle de la piste 1 existe, brancher le faux détecteur sur sa vraie position
   dans Gazebo, en ne publiant que ce qui est dans le champ de la caméra.
-- [ ] Plus tard, localiser le robot sur le terrain, par la carte et AMCL ou par les poteaux.
+- [ ] Plus tard, localiser le robot sur le terrain avec la carte de la piste 5, par AMCL
+  ou par les poteaux.
 
 ### 3. Comportement
 
@@ -79,6 +81,18 @@ quelque chose qui concerne les autres.
   benchmark et `/ball/detection` pour le suivi.
 - [ ] Incliner la caméra à la main devant `oak_live.sh`, et regarder si la balle reste
   visible au contact et à 2,5 m.
+
+### 5. Cartographie et localisation
+
+- [x] Lancer `slam_toolbox` sur le LDS-01 dans `roscket_slam` : `/map`, `map -> odom`, et
+  une carte sauvegardable au format de `map_server`. Le lancement `arena_slam.launch.py`
+  cartographie l'arène pendant que l'arbre de comportement fait errer le robot.
+- [x] Colorier les points du LiDAR dans RViz2 (`/slam/scan_colored`) et vérifier
+  automatiquement que la carte contient tous les obstacles de `arena.yaml`
+  (`check_obstacles`).
+- [ ] Charger la carte sauvegardée avec `map_server`, et localiser le robot avec AMCL.
+- [ ] Comparer la position d'AMCL à la vraie position du robot dans Gazebo, puis remplacer
+  AMCL par les poteaux si la carte ne suffit pas.
 
 ## À la fin, sur le vrai robot
 
@@ -118,6 +132,10 @@ Chaque démonstration réunit plusieurs pistes. Si l'une bloque, on montre la pr
   Gazebo.
 - L'arène Fortress existe : la piste 3 peut y porter l'errance plutôt que dans
   `turtlebot3_world`.
+- La carte SLAM démarre à la pose initiale du robot : son repère `map` n'est pas `arena`.
+  `arena.launch.py` publie `arena -> odom` par défaut, mais `arena_slam.launch.py` coupe ce
+  lien (`odom_in_arena:=false`) car `slam_toolbox` publie `map -> odom`, et `odom` ne peut
+  avoir qu'un seul parent.
 
 ## Fait
 
@@ -126,3 +144,5 @@ Chaque démonstration réunit plusieurs pistes. Si l'une bloque, on montre la pr
   en simulation sous Gazebo Classic.
 - [x] Message `FieldCommand`, la consigne de l'arbre pour le champ de forces.
 - [x] Arbre complet validé par le groupe, décrit dans `docs/architecture.md`.
+- [x] Carte SLAM de l'arène au LiDAR avec `slam_toolbox`, et carte sauvegardable au format
+  de `map_server`.
